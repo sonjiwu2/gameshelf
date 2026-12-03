@@ -4,12 +4,12 @@ import { PrismaClient } from "@prisma/client";
 const db = new PrismaClient();
 const ids = Array.from({length: 6}, (_, index) => `10000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`);
 const games = [
-  {title: "Celeste", developer: "Maddy Makes Games", genre: "Платформер", releaseYear: 2018, coverUrl: "/images/games/celeste.svg", description: "Помогите Мэдлин подняться на гору Селеста. Точные прыжки, неожиданные встречи и история о том, как принять себя."},
-  {title: "Hades", developer: "Supergiant Games", genre: "Рогалик", releaseYear: 2020, coverUrl: "/images/games/hades.svg", description: "Загрей пытается выбраться из подземного царства. Каждая попытка приносит новые встречи, оружие и возможности."},
-  {title: "Hollow Knight", developer: "Team Cherry", genre: "Метроидвания", releaseYear: 2017, coverUrl: "/images/games/hollow-knight.svg", description: "Исследуйте заброшенное королевство Халлоунест. Подземные тропы, таинственные жители и непростые сражения ждут маленького рыцаря."},
-  {title: "Minecraft", developer: "Mojang Studios", genre: "Песочница", releaseYear: 2011, coverUrl: "/images/games/minecraft.svg", description: "Стройте, исследуйте и создавайте свой мир из блоков. От тихого дома у озера до большого приключения — правила выбираете вы."},
-  {title: "Portal 2", developer: "Valve", genre: "Головоломка", releaseYear: 2011, coverUrl: "/images/games/portal-2.svg", description: "Решайте пространственные головоломки с помощью порталов в лабораториях Aperture Science. Логика и любопытство помогут найти выход."},
-  {title: "Stardew Valley", developer: "ConcernedApe", genre: "Симулятор", releaseYear: 2016, coverUrl: "/images/games/stardew-valley.svg", description: "Восстановите старую ферму, познакомьтесь с жителями долины и найдите свой ритм среди полей, рыбалки и маленьких открытий."}
+  {title: "Celeste", developer: "Maddy Makes Games", genre: "Платформер", releaseYear: 2018, coverUrl: "/images/games/celeste.webp", description: "Помогите Мэдлин подняться на гору Селеста. Точные прыжки, неожиданные встречи и история о том, как принять себя."},
+  {title: "Hades", developer: "Supergiant Games", genre: "Рогалик", releaseYear: 2020, coverUrl: "/images/games/hades.webp", description: "Загрей пытается выбраться из подземного царства. Каждая попытка приносит новые встречи, оружие и возможности."},
+  {title: "Hollow Knight", developer: "Team Cherry", genre: "Метроидвания", releaseYear: 2017, coverUrl: "/images/games/hollow-knight.webp", description: "Исследуйте заброшенное королевство Халлоунест. Подземные тропы, таинственные жители и непростые сражения ждут маленького рыцаря."},
+  {title: "Minecraft", developer: "Mojang Studios", genre: "Песочница", releaseYear: 2011, coverUrl: "/images/games/minecraft.webp", description: "Стройте, исследуйте и создавайте свой мир из блоков. От тихого дома у озера до большого приключения — правила выбираете вы."},
+  {title: "Portal 2", developer: "Valve", genre: "Головоломка", releaseYear: 2011, coverUrl: "/images/games/portal-2.webp", description: "Решайте пространственные головоломки с помощью порталов в лабораториях Aperture Science. Логика и любопытство помогут найти выход."},
+  {title: "Stardew Valley", developer: "ConcernedApe", genre: "Симулятор", releaseYear: 2016, coverUrl: "/images/games/stardew-valley.webp", description: "Восстановите старую ферму, познакомьтесь с жителями долины и найдите свой ритм среди полей, рыбалки и маленьких открытий."}
 ];
 
 try {
