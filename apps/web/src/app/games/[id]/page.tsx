@@ -5,6 +5,7 @@ import { apiGet, ApiRequestError } from "@/lib/api";
 import { GameCover } from "@/components/GameCover";
 import { ReviewArticle } from "@/components/ReviewArticle";
 import { LoadError } from "@/components/EmptyState";
+import { ArrowIcon } from "@/components/Icons";
 
 export const metadata: Metadata = { title: "Об игре" };
 export const dynamic = "force-dynamic";
@@ -18,9 +19,9 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
   if (missing) notFound();
   if (!result) return <main className="public-main" id="main-content"><a className="back-link" href="/games">В каталог</a><LoadError retryHref={`/games/${encodeURIComponent(id)}`} /></main>;
   const game = result.data;
-  return <main className="public-main detail-main" id="main-content"><a className="back-link" href="/games">В каталог</a><h1>{game.title}</h1>
+  const collectionLinks = game.collections.length > 0 && <><span>{game.collections.length === 1 ? "В подборке:" : "В подборках:"}</span>{game.collections.map(collection => <a key={collection.id} href={`/collections/${collection.id}`}>{collection.title}<ArrowIcon /></a>)}</>;
+  return <main className="public-main detail-main game-detail-main" id="main-content"><a className="back-link" href="/games"><ArrowIcon direction="left" />В каталог</a><h1>{game.title}</h1>
     <div className="game-detail-grid"><GameCover className="detail-cover" src={game.coverUrl} alt={`Иллюстрация к игре ${game.title}`} /><section className="game-facts panel"><h2>Об игре</h2><p className="game-description">{game.description}</p><dl><div><dt>Разработчик</dt><dd>{game.developer}</dd></div><div><dt>Жанр</dt><dd>{game.genre}</dd></div><div><dt>Год выхода</dt><dd>{game.releaseYear}</dd></div></dl></section></div>
-    {game.review && <ReviewArticle review={game.review} />}
-    {game.collections.length > 0 && <section className="game-collections panel"><span>В подборках:</span>{game.collections.map(collection => <a key={collection.id} href={`/collections/${collection.id}`}>{collection.title}</a>)}</section>}
+    {game.review ? <ReviewArticle review={game.review}>{collectionLinks}</ReviewArticle> : collectionLinks && <section className="game-collections panel">{collectionLinks}</section>}
   </main>;
 }
