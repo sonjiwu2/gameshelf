@@ -1,0 +1,17 @@
+{
+  "name": "@gameshelf/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./globals.css": "./src/globals.css",
+    "./format": "./src/format.ts",
+    "./*": "./src/components/*.tsx"
+  },
+  "dependencies": {
+    "@gameshelf/contracts": "1.0.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  }
+}
