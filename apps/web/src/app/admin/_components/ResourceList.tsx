@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { gameCount } from "@/lib/format";
 import type {
   ApiResponse,
   CollectionSummary,
@@ -87,7 +88,7 @@ export function ResourceList({ resource }: { resource: Resource }) {
                     ? `${row.developer} · ${row.genre} · ${row.releaseYear}`
                     : "game" in row
                       ? row.game.title
-                      : `${row.gameCount} игр · ${row.description}`}
+                      : `${gameCount(row.gameCount)} · ${row.description}`}
                 </p>
               </div>
               <Link

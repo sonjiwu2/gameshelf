@@ -22,6 +22,7 @@ import { ReviewArticle } from "@/components/ReviewArticle";
 import { CollectionCover } from "@/components/CollectionCover";
 import { GameCover } from "@/components/GameCover";
 import { SearchIcon } from "@/components/Icons";
+import { gameCount } from "@/lib/format";
 import {
   EditorApiError,
   editorApi,
@@ -331,12 +332,16 @@ export function RecordEditor({
       </div>
     );
 
+  const reviewedGameTitle = games.find((game) => game.id === values.gameId)?.title;
+  const breadcrumbTitle =
+    record && "game" in record ? record.game.title : record?.title || values.title;
+
   return (
     <>
       <p className="admin-breadcrumb">
         <Link href={`/admin/${resource}`}>{resourceLabels[resource]}</Link>
         <span>/</span>
-        {recordId ? record?.title || values.title : "Новая запись"}
+        {recordId ? breadcrumbTitle : "Новая запись"}
       </p>
       <h1>
         {recordId ? "Редактировать" : "Добавить"} {nouns[resource]}
@@ -602,7 +607,7 @@ export function RecordEditor({
                       {values.description || "Описание подборки"}
                     </p>
                     <p className="admin-collection-count">
-                      {values.gameIds.length} игр
+                      {gameCount(values.gameIds.length)}
                     </p>
                   </div>
                 </aside>
@@ -669,7 +674,9 @@ export function RecordEditor({
                     title: values.title || "Заголовок обзора",
                     body: values.body || "Здесь появится текст вашего обзора.",
                   }}
-                />
+                >
+                  {reviewedGameTitle && <span>На странице {reviewedGameTitle}</span>}
+                </ReviewArticle>
               )}
             </div>
             {resource === "games" && recordId && (
@@ -691,12 +698,6 @@ export function RecordEditor({
                   </>
                 )}
               </div>
-            )}
-            {resource === "reviews" && values.gameId && (
-              <p className="admin-hint">
-                На странице{" "}
-                {games.find((game) => game.id === values.gameId)?.title}
-              </p>
             )}
           </aside>
         )}

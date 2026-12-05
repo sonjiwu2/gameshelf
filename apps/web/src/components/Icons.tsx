@@ -9,3 +9,13 @@ export function SearchIcon() {
 export function PenIcon() {
   return <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 4 5 5M4 20l2-7L17 2l5 5-11 11-7 2Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"/></svg>;
 }
+
+export function ArrowIcon({ direction = "right" }: { direction?: "right" | "left" | "up" | "up-right" }) {
+  const paths = {
+    right: "M4 12h16m-7-7 7 7-7 7",
+    left: "M20 12H4m7-7-7 7 7 7",
+    up: "M12 20V4m-7 7 7-7 7 7",
+    "up-right": "M5 19 19 5M6 5h13v13",
+  };
+  return <svg className="arrow-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={paths[direction]} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
