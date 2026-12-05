@@ -371,6 +371,13 @@ button,a {
   object-fit:cover;
   background:#202a34
 }
+.game-card .game-cover[src="/images/games/stardew-valley.webp"],
+.game-card .game-cover[src="/images/games/minecraft.webp"] {
+  object-position:center top
+}
+.game-card .game-cover[src="/images/games/hollow-knight.webp"] {
+  object-position:center 72%
+}
 .game-card-body {
   padding:9px 15px 13px
 }

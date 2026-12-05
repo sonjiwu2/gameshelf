@@ -6,10 +6,11 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@gameshelf/contracts": "1.0.0",
+    "@gameshelf/ui": "1.0.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",

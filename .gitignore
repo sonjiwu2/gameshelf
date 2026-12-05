@@ -11,3 +11,6 @@ coverage/
 *.zip
 *.tsbuildinfo
 .DS_Store
+/.local/
+/.worktrees/
+**/AGENTS.md

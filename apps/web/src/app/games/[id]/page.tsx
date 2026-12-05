@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ApiResponse, GameDetail } from "@gameshelf/contracts";
 import { apiGet, ApiRequestError } from "@/lib/api";
-import { GameCover } from "@/components/GameCover";
-import { ReviewArticle } from "@/components/ReviewArticle";
+import { GameCover } from "@gameshelf/ui/GameCover";
+import { ReviewArticle } from "@gameshelf/ui/ReviewArticle";
 import { LoadError } from "@/components/EmptyState";
-import { ArrowIcon } from "@/components/Icons";
+import { ArrowIcon } from "@gameshelf/ui/Icons";
 
 export const metadata: Metadata = { title: "Об игре" };
 export const dynamic = "force-dynamic";
