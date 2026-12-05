@@ -10,6 +10,7 @@ import type {
   Review,
 } from "@gameshelf/contracts";
 import { editorApi, resourceLabels, type Resource } from "./editor-api";
+import { DeleteButton } from "./DeleteButton";
 
 type RecordRow = GameCard | Review | CollectionSummary;
 export function ResourceList({ resource }: { resource: Resource }) {
@@ -91,12 +92,14 @@ export function ResourceList({ resource }: { resource: Resource }) {
                       : `${gameCount(row.gameCount)} · ${row.description}`}
                 </p>
               </div>
-              <Link
+              <div className="admin-record-actions"><Link
                 className="button button-secondary"
                 href={`/admin/${resource}/${row.id}/edit`}
               >
                 Изменить<span className="admin-sr-only">: {row.title}</span>
               </Link>
+              <DeleteButton resource={resource} id={row.id} title={row.title} onDeleted={() => setRows(previous => previous.filter(item => item.id !== row.id))} />
+              </div>
             </article>
           ))}
         </div>

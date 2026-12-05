@@ -1,0 +1,27 @@
+{
+    admin 127.0.0.1:2019
+}
+
+{$SITE_HOST} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+    reverse_proxy 127.0.0.1:3000
+}
+
+{$EDITOR_HOST} {
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+        -Server
+    }
+    reverse_proxy 127.0.0.1:3002
+}
+
+http://85.198.69.68 {
+    redir https://{$SITE_HOST}{uri} permanent
+}

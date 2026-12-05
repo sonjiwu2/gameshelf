@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useEffect,
   useRef,
@@ -28,6 +29,8 @@ import {
 } from "./editor-api";
 import { useEditorSession } from "./EditorShell";
 import { CollectionPicker } from "./CollectionPicker";
+import { CoverUpload } from "./CoverUpload";
+import { DeleteButton } from "./DeleteButton";
 
 type EditableRecord = GameDetail | Review | CollectionDetail;
 type FormValues = {
@@ -91,6 +94,8 @@ export function RecordEditor({
   initialGameId?: string;
 }) {
   const session = useEditorSession();
+  const router = useRouter();
+  const [uploading, setUploading] = useState(false);
   const [values, setValues] = useState<FormValues>({
     ...blank,
     gameId: initialGameId || "",
@@ -116,6 +121,7 @@ export function RecordEditor({
     setLoading(true);
     setLoadError("");
     setRecordId(id);
+    setUploading(false);
     setMessage("");
     setError("");
     setFields({});
@@ -206,7 +212,7 @@ export function RecordEditor({
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || uploading) return;
     if (!session.token) {
       session.requireLogin();
       return;
@@ -332,7 +338,7 @@ export function RecordEditor({
       </h1>
       <form onSubmit={save} className={`admin-form admin-form-${resource}`}>
         <fieldset
-          disabled={busy}
+          disabled={busy || uploading}
           className={
             resource === "collections"
               ? "admin-form-main admin-form-wide"
@@ -457,20 +463,7 @@ export function RecordEditor({
             </Field>
           )}
           {resource === "games" && (
-            <Field
-              name="coverUrl"
-              label="Ссылка на обложку"
-              error={fields.coverUrl}
-            >
-              <input
-                {...fieldProps("coverUrl")}
-                maxLength={2048}
-                placeholder="https://example.com/cover.jpg"
-                title="HTTP(S) или /images/games/. Необязательно."
-                value={values.coverUrl}
-                onChange={(event) => update("coverUrl", event.target.value)}
-              />
-            </Field>
+            <CoverUpload key={`${resource}:${id || "new"}`} value={values.coverUrl} onChange={value => update("coverUrl", value)} onBusyChange={setUploading} error={fields.coverUrl} />
           )}
           {resource === "reviews" && (
             <Field name="body" label="Текст обзора" error={fields.body}>
@@ -520,7 +513,7 @@ export function RecordEditor({
             <button
               type="submit"
               className="button"
-              disabled={busy || (resource === "reviews" && !values.gameId)}
+              disabled={busy || uploading || (resource === "reviews" && !values.gameId)}
             >
               {busy
                 ? "Сохраняем…"
@@ -536,6 +529,7 @@ export function RecordEditor({
             >
               Отмена
             </Link>
+            {recordId && <DeleteButton resource={resource} id={recordId} title={record?.title || values.title} disabled={busy || uploading} onDeleted={() => router.push(`/admin/${resource}`)} />}
           </div>
         </fieldset>
         {resource !== "collections" && (

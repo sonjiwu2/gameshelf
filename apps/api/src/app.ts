@@ -1,5 +1,9 @@
 import express, {type ErrorRequestHandler, type RequestHandler} from "express";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { ZodError } from "zod";
 import { gameSchema, gamePatch, gameQuery, reviewSchema, reviewPatch, collectionSchema, collectionPatch, uuid } from "./validation.js";
@@ -22,12 +26,12 @@ async function checkGames(tx: Prisma.TransactionClient, ids: string[]) {
   }
 }
 
-export function createApp(db: PrismaClient, editorToken: string) {
+export function createApp(db: PrismaClient, editorToken: string, uploadDirectory = process.env.UPLOAD_DIR ?? fileURLToPath(new URL("../../../.local/uploads/", import.meta.url))) {
   if (!editorToken.trim()) throw new Error("EDITOR_TOKEN is required");
+  if (!isAbsolute(uploadDirectory)) throw new Error("UPLOAD_DIR must be an absolute path");
   const app = express();
   app.disable("x-powered-by");
   app.use((_req, res, next) => {res.setHeader("Cache-Control", "no-store"); next();});
-  app.use(express.json({limit: "64kb"}));
   const authorize: RequestHandler = (req, _res, next) => {
     const provided = Buffer.from(req.get("Authorization") ?? "");
     const expected = Buffer.from(`Bearer ${editorToken}`);
@@ -37,13 +41,42 @@ export function createApp(db: PrismaClient, editorToken: string) {
     }
     next();
   };
+  app.post("/api/uploads", authorize, express.raw({type: () => true, limit: "8mb"}), async (req, res) => {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(req.get("Content-Type")?.split(";")[0].trim().toLowerCase() ?? "")) {
+      throw new HttpError(415, "UNSUPPORTED_IMAGE", "Выберите изображение JPG, PNG или WebP");
+    }
+    if (!Buffer.isBuffer(req.body) || !req.body.length) throw new HttpError(400, "INVALID_IMAGE", "Выберите изображение");
+    let image: Buffer;
+    try {
+      const source = sharp(req.body, {limitInputPixels: 20_000_000, animated: false});
+      const metadata = await source.metadata();
+      if (!["jpeg", "png", "webp"].includes(metadata.format ?? "")) throw new Error("Unsupported format");
+      image = await source.rotate().resize({width: 1600, height: 1600, fit: "inside", withoutEnlargement: true}).webp({quality: 85}).toBuffer();
+    } catch {
+      throw new HttpError(400, "INVALID_IMAGE", "Не удалось прочитать изображение. Выберите JPG, PNG или WebP размером до 8 МБ и 20 мегапикселей");
+    }
+    const filename = `${randomUUID()}.webp`;
+    await mkdir(uploadDirectory, {recursive: true});
+    await writeFile(join(uploadDirectory, filename), image, {flag: "wx", mode: 0o644});
+    res.status(201).location(`/uploads/${filename}`).json({data: {url: `/uploads/${filename}`}});
+  });
+  app.get("/uploads/:filename", (req, res, next) => {
+    const filename = req.params.filename;
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.webp$/.test(filename)) {next(notFound()); return;}
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    res.sendFile(filename, {root: uploadDirectory, dotfiles: "deny"}, error => {
+      if (error) next("status" in error && error.status === 404 ? notFound() : error);
+    });
+  });
+  app.use(express.json({limit: "64kb"}));
   app.get("/api/health", async (_req, res) => {
     try {await db.$queryRaw`SELECT 1`; res.json({data: {status: "ok"}});}
     catch {res.status(503).json({error: {code: "UNAVAILABLE", message: "База данных недоступна"}});}
   });
   app.get("/api/editor/session", authorize, (_req, res) => {res.status(204).end();});
   app.use("/api", (req, res, next) => {
-    if (req.method === "POST" || req.method === "PATCH") authorize(req, res, next);
+    if (["POST", "PATCH", "DELETE"].includes(req.method)) authorize(req, res, next);
     else next();
   });
 
@@ -75,6 +108,21 @@ export function createApp(db: PrismaClient, editorToken: string) {
   app.patch("/api/games/:id", async (req, res) => {
     res.json({data: await db.game.update({where: {id: uuid.parse(req.params.id)}, data: gamePatch.parse(req.body)})});
   });
+  app.delete("/api/games/:id", async (req, res) => {
+    const id = uuid.parse(req.params.id);
+    await db.$transaction(async tx => {
+      const entries = await tx.collectionGame.findMany({where: {gameId: id}, select: {collectionId: true}});
+      await tx.collectionGame.deleteMany({where: {gameId: id}});
+      await tx.game.delete({where: {id}});
+      for (const {collectionId} of entries) {
+        const remaining = await tx.collectionGame.findMany({where: {collectionId}, orderBy: {position: "asc"}});
+        for (const [position, entry] of remaining.entries()) {
+          if (position !== entry.position) await tx.collectionGame.update({where: {collectionId_gameId: {collectionId, gameId: entry.gameId}}, data: {position}});
+        }
+      }
+    }, {isolationLevel: Prisma.TransactionIsolationLevel.Serializable});
+    res.status(204).end();
+  });
 
   const reviewInclude = {game: {select: {id: true, title: true}}};
   app.get("/api/reviews", async (_req, res) => {
@@ -97,6 +145,10 @@ export function createApp(db: PrismaClient, editorToken: string) {
   });
   app.patch("/api/reviews/:id", async (req, res) => {
     res.json({data: await db.review.update({where: {id: uuid.parse(req.params.id)}, data: reviewPatch.parse(req.body), include: reviewInclude})});
+  });
+  app.delete("/api/reviews/:id", async (req, res) => {
+    await db.review.delete({where: {id: uuid.parse(req.params.id)}});
+    res.status(204).end();
   });
 
   app.get("/api/collections", async (_req, res) => {
@@ -129,6 +181,10 @@ export function createApp(db: PrismaClient, editorToken: string) {
     }, {isolationLevel: Prisma.TransactionIsolationLevel.Serializable});
     res.json({data: collectionDto(record, true)});
   });
+  app.delete("/api/collections/:id", async (req, res) => {
+    await db.collection.delete({where: {id: uuid.parse(req.params.id)}});
+    res.status(204).end();
+  });
 
   app.use((_req, _res, next) => {next(notFound());});
   const errors: ErrorRequestHandler = (error: unknown, _req, res, _next) => {
@@ -148,7 +204,11 @@ export function createApp(db: PrismaClient, editorToken: string) {
       if (error.code === "P2003") {res.status(400).json({error: {code: "VALIDATION_ERROR", message: "Связанная игра не существует", fields: {gameIds: "Проверьте выбранные игры", gameId: "Выберите существующую игру"}}}); return;}
       if (["P1001", "P1002", "P1017"].includes(error.code)) {res.status(503).json({error: {code: "UNAVAILABLE", message: "База данных недоступна"}}); return;}
     }
-    if (error instanceof SyntaxError || (typeof error === "object" && error !== null && "type" in error && ["entity.too.large", "entity.parse.failed"].includes(String(error.type)))) {
+    if (typeof error === "object" && error !== null && "type" in error && error.type === "entity.too.large") {
+      res.status(413).json({error: {code: "PAYLOAD_TOO_LARGE", message: "Файл слишком большой. Максимальный размер обложки — 8 МБ"}});
+      return;
+    }
+    if (error instanceof SyntaxError || (typeof error === "object" && error !== null && "type" in error && error.type === "entity.parse.failed")) {
       res.status(400).json({error: {code: "VALIDATION_ERROR", message: "Некорректный JSON или слишком большой запрос"}});
       return;
     }

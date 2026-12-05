@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!apps/
+!apps/**
+!packages/
+!packages/**
+!deploy/
+!deploy/Dockerfile
+apps/**/node_modules
+apps/**/.next
+apps/**/*.tsbuildinfo
+apps/**/.env*
+apps/**/AGENTS.md
+packages/**/node_modules
+packages/**/AGENTS.md
+packages/**/*.tsbuildinfo
