@@ -1,0 +1,115 @@
+name: gameshelf
+x-app: &app
+  image: gameshelf:production
+  network_mode: host
+  restart: unless-stopped
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gameshelf
+      POSTGRES_DB: gameshelf
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a database password}
+    command: [postgres, -c, shared_buffers=64MB, -c, max_connections=30]
+    ports: ['127.0.0.1:5432:5432']
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U gameshelf -d gameshelf']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: '3'}
+  api:
+    <<: *app
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      args:
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:?Set the public URL}
+        EDITOR_URL: ${EDITOR_URL:?Set the editor URL}
+    command: [npm, run, start, --workspace, '@gameshelf/api']
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set the database URL}
+      EDITOR_TOKEN: ${EDITOR_TOKEN:?Set the editor key}
+      API_PORT: '3001'
+      UPLOAD_DIR: /data/uploads
+      NODE_OPTIONS: --max-old-space-size=192
+    volumes:
+      - uploaded_covers:/data/uploads
+    mem_limit: 256m
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+  web:
+    <<: *app
+    command: [npm, run, start, --workspace, '@gameshelf/web']
+    environment:
+      API_BASE_URL: http://127.0.0.1:3001
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
+      EDITOR_URL: ${EDITOR_URL}
+      NODE_OPTIONS: --max-old-space-size=256
+    mem_limit: 384m
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/games').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+  admin:
+    <<: *app
+    command: [npm, run, start, --workspace, '@gameshelf/admin']
+    environment:
+      API_BASE_URL: http://127.0.0.1:3001
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL}
+      NODE_OPTIONS: --max-old-space-size=256
+    mem_limit: 384m
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3002/admin').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+  proxy:
+    image: caddy:2-alpine
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set the site hostname}
+      EDITOR_HOST: ${EDITOR_HOST:?Set the editor hostname}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    mem_limit: 128m
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: '3'}
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+  uploaded_covers:
