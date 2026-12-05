@@ -17,12 +17,9 @@ import {
   type Genre,
   type Review,
 } from "@gameshelf/contracts";
-import { GameCard } from "@/components/GameCard";
-import { ReviewArticle } from "@/components/ReviewArticle";
-import { CollectionCover } from "@/components/CollectionCover";
-import { GameCover } from "@/components/GameCover";
-import { SearchIcon } from "@/components/Icons";
-import { gameCount } from "@/lib/format";
+import { GameCard } from "@gameshelf/ui/GameCard";
+import { ReviewArticle } from "@gameshelf/ui/ReviewArticle";
+import { publicSiteUrl } from "@/lib/public-site";
 import {
   EditorApiError,
   editorApi,
@@ -30,6 +27,7 @@ import {
   type Resource,
 } from "./editor-api";
 import { useEditorSession } from "./EditorShell";
+import { CollectionPicker } from "./CollectionPicker";
 
 type EditableRecord = GameDetail | Review | CollectionDetail;
 type FormValues = {
@@ -105,7 +103,6 @@ export function RecordEditor({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
-  const [search, setSearch] = useState("");
   const [reviewWarning, setReviewWarning] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -207,15 +204,6 @@ export function RecordEditor({
       "aria-describedby": fields[name] ? `${name}-error` : undefined,
     };
   }
-  function toggleGame(gameId: string) {
-    update(
-      "gameIds",
-      values.gameIds.includes(gameId)
-        ? values.gameIds.filter((item) => item !== gameId)
-        : [...values.gameIds, gameId],
-    );
-  }
-
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
@@ -288,10 +276,6 @@ export function RecordEditor({
     }
   }
 
-  const selectedGames = values.gameIds.flatMap((gameId) => {
-    const game = games.find((item) => item.id === gameId);
-    return game ? [game] : [];
-  });
   const availableGames = games.filter(
     (game) =>
       !reviews.some((review) => review.gameId === game.id) ||
@@ -501,118 +485,14 @@ export function RecordEditor({
             </Field>
           )}
           {resource === "collections" && (
-            <section
-              id="gameIds"
-              tabIndex={-1}
-              aria-labelledby="collection-composition-title"
-              aria-describedby={fields.gameIds ? "gameIds-error" : undefined}
-            >
-              <div className="admin-page-heading">
-                <h2 id="collection-composition-title">Состав подборки</h2>
-                <p className="admin-selected-count">
-                  Выбрано: {values.gameIds.length} / 30
-                </p>
-              </div>
-              {fields.gameIds && (
-                <p id="gameIds-error" className="admin-error">
-                  {fields.gameIds}
-                </p>
-              )}
-              <div className="admin-composition">
-                <div className="panel admin-game-picker">
-                  <label htmlFor="game-search" className="admin-sr-only">
-                    Найти игру
-                  </label>
-                  <div className="admin-game-search">
-                    <SearchIcon />
-                    <input
-                      id="game-search"
-                      placeholder="Найти игру"
-                      type="search"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                    />
-                  </div>
-                  <div className="admin-game-options">
-                    {games
-                      .filter((game) =>
-                        game.title
-                          .toLocaleLowerCase()
-                          .includes(search.toLocaleLowerCase().trim()),
-                      )
-                      .map((game) => (
-                        <label key={game.id} className="admin-game-option">
-                          <input
-                            type="checkbox"
-                            checked={values.gameIds.includes(game.id)}
-                            disabled={
-                              !values.gameIds.includes(game.id) &&
-                              values.gameIds.length >= 30
-                            }
-                            onChange={() => toggleGame(game.id)}
-                          />
-                          <span className="admin-game-thumb">
-                            <GameCover src={game.coverUrl} />
-                          </span>
-                          <span>{game.title}</span>
-                        </label>
-                      ))}
-                    {!games.length && (
-                      <p>
-                        Игр пока нет.{" "}
-                        <Link href="/admin/games/new">Добавить игру</Link>
-                      </p>
-                    )}
-                    {games.length > 0 &&
-                      !games.some((game) =>
-                        game.title
-                          .toLocaleLowerCase()
-                          .includes(search.toLocaleLowerCase().trim()),
-                      ) && <p>Игры не найдены</p>}
-                  </div>
-                </div>
-                <div className="panel admin-selected-games">
-                  <h3>Выбранные игры</h3>
-                  {selectedGames.length ? (
-                    <ol>
-                      {selectedGames.map((game) => (
-                        <li key={game.id}>
-                          <span className="admin-game-thumb">
-                            <GameCover src={game.coverUrl} />
-                          </span>
-                          <span>{game.title}</span>
-                          <button
-                            type="button"
-                            className="admin-remove"
-                            aria-label={`Убрать ${game.title} из подборки`}
-                            onClick={() => toggleGame(game.id)}
-                          >
-                            ×
-                          </button>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="admin-hint">
-                      Выберите хотя бы одну игру слева.
-                    </p>
-                  )}
-                </div>
-                <aside className="admin-collection-preview">
-                  <h3>Предпросмотр подборки</h3>
-                  <div className="panel">
-                    <CollectionCover games={selectedGames.slice(0, 3)} />
-                    <h3>{values.title || "Название подборки"}</h3>
-                    <p className="admin-collection-description">
-                      {values.description || "Описание подборки"}
-                    </p>
-                    <p className="admin-collection-count">
-                      {gameCount(values.gameIds.length)}
-                    </p>
-                  </div>
-                </aside>
-              </div>
-            </section>
+            <CollectionPicker
+              games={games}
+              gameIds={values.gameIds}
+              title={values.title}
+              description={values.description}
+              error={fields.gameIds}
+              onChange={(gameIds) => update("gameIds", gameIds)}
+            />
           )}
           <div ref={notification} tabIndex={-1} className="admin-notification">
             {error && (
@@ -629,9 +509,9 @@ export function RecordEditor({
               <div className="admin-success" role="status">
                 <p>{message}</p>
                 {publicHref && (
-                  <Link href={publicHref} target="_blank" rel="noreferrer">
+                  <a href={publicSiteUrl(publicHref)} target="_blank" rel="noreferrer">
                     Открыть на сайте
-                  </Link>
+                  </a>
                 )}
               </div>
             )}

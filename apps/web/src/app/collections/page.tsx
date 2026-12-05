@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ApiResponse, CollectionSummary } from "@gameshelf/contracts";
 import { apiGet } from "@/lib/api";
-import { collectionCount } from "@/lib/format";
+import { collectionCount } from "@gameshelf/ui/format";
 import { CollectionCard } from "@/components/CollectionCard";
 import { EmptyState, LoadError } from "@/components/EmptyState";
 

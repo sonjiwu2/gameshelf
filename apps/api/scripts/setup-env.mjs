@@ -14,6 +14,8 @@ const values = {
   EDITOR_TOKEN: randomBytes(32).toString("hex"),
   API_PORT: "3001",
   API_BASE_URL: "http://127.0.0.1:3001",
+  PUBLIC_SITE_URL: "http://127.0.0.1:3000",
+  EDITOR_URL: "http://127.0.0.1:3002",
   POSTGRES_USER: "gameshelf",
   POSTGRES_DB: "gameshelf",
   POSTGRES_PASSWORD: password,

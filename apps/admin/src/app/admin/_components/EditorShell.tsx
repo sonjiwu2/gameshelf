@@ -11,7 +11,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { GamepadIcon } from "@/components/Icons";
+import { GamepadIcon } from "@gameshelf/ui/Icons";
+import { publicSiteUrl } from "@/lib/public-site";
 import { editorApi, resourceLabels } from "./editor-api";
 
 const SessionContext = createContext<{
@@ -220,7 +221,7 @@ export function EditorShell({ children }: { children: ReactNode }) {
               Ключ хранится только в памяти этой вкладки. После обновления
               страницы потребуется войти заново.
             </p>
-            <Link href="/games">Вернуться к каталогу</Link>
+            <a href={publicSiteUrl("/games")}>Вернуться к каталогу</a>
           </section>
         </div>
       )}

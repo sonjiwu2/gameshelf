@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { gameCount } from "@/lib/format";
+import { gameCount } from "@gameshelf/ui/format";
 import type {
   ApiResponse,
   CollectionSummary,
