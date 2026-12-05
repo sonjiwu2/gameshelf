@@ -111,8 +111,23 @@ export function EditorShell({ children }: { children: ReactNode }) {
 
   return (
     <SessionContext.Provider value={{ token, requireLogin }}>
+      <header className="site-header site-header-admin" id="top">
+        <div className="header-inner">
+          <a className="brand" href={publicSiteUrl("/games")} aria-label="GameShelf — каталог игр">
+            <GamepadIcon /><span>GameShelf</span>
+          </a>
+          <div className="admin-header-actions">
+            <span className="admin-header-label">Редактор</span>
+            <button className="admin-logout" type="button" disabled={!token} onClick={() => {setToken(""); setError("");}}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H4v16h5m5-13 5 5-5 5m-6-5h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              Выйти
+            </button>
+          </div>
+        </div>
+      </header>
       <div className="admin-shell" inert={!token}>
         <aside className="admin-sidebar" aria-label="Разделы редактора">
+          <div className="admin-sidebar-inner">
           <h2>Управление</h2>
           <nav>
             {Object.entries(resourceLabels).map(([resource, label]) => (
@@ -165,16 +180,7 @@ export function EditorShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <button
-            className="admin-logout"
-            type="button"
-            onClick={() => {
-              setToken("");
-              setError("");
-            }}
-          >
-            Выйти
-          </button>
+          </div>
         </aside>
         <main id="main-content" className="admin-content">
           {children}
@@ -191,10 +197,6 @@ export function EditorShell({ children }: { children: ReactNode }) {
           >
             <p className="admin-eyebrow">GameShelf · редактор</p>
             <h1 id="editor-login-title">Вход в управление</h1>
-            <p>
-              Введите ключ редактора, чтобы добавлять игры, писать обзоры и
-              собирать подборки.
-            </p>
             <form onSubmit={login}>
               <label htmlFor="editor-key">Ключ редактора</label>
               <input
@@ -217,10 +219,6 @@ export function EditorShell({ children }: { children: ReactNode }) {
                 {busy ? "Проверяем ключ…" : "Войти"}
               </button>
             </form>
-            <p className="admin-hint">
-              Ключ хранится только в памяти этой вкладки. После обновления
-              страницы потребуется войти заново.
-            </p>
             <a href={publicSiteUrl("/games")}>Вернуться к каталогу</a>
           </section>
         </div>
