@@ -50,7 +50,7 @@ for (const game of collection.games) assert(collectionText.includes(game.title))
 assert(visibleText(await (await get(`${web}/collections`)).text()).includes(collection.title));
 assert.notEqual(new URL(web).origin, new URL(editor).origin, "Public website and editor must have separate origins");
 const catalogueHtml = await (await get(`${web}/games`)).text();
-assert(catalogueHtml.includes(`href="${editor}/admin"`), "Catalogue must link to the editor app");
+assert(!catalogueHtml.includes(`href="${editor}/admin"`), "Public catalogue must not show an editor entry");
 const adminHtml = await (await get(`${editor}/admin/games`)).text();
 assert(visibleText(adminHtml).includes("Вход в управление"));
 assert(adminHtml.includes(`href="${web}/games"`), "Editor must link back to the public site");
