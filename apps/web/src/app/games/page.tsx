@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { GamesResponse } from "@gameshelf/contracts";
 import { apiGet } from "@/lib/api";
-import { gameCount } from "@/lib/format";
-import { GameCard } from "@/components/GameCard";
+import { gameCount } from "@gameshelf/ui/format";
+import { GameCard } from "@gameshelf/ui/GameCard";
 import { EmptyState, LoadError } from "@/components/EmptyState";
-import { SearchIcon } from "@/components/Icons";
+import { SearchIcon } from "@gameshelf/ui/Icons";
 
 export const metadata: Metadata = { title: "Каталог игр" };
 export const dynamic = "force-dynamic";

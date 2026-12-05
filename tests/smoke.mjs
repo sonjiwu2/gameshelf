@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 const web = (process.argv[2] || "http://127.0.0.1:3000").replace(/\/$/, "");
+const editor = (process.argv[3] || process.env.EDITOR_URL || "http://127.0.0.1:3002").replace(/\/$/, "");
 const api = (process.env.API_BASE_URL || "http://127.0.0.1:3001").replace(/\/$/, "");
 const visibleText = html => html
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
@@ -47,12 +48,20 @@ const collectionText = visibleText(await (await get(`${web}/collections/${collec
 assert(collectionText.includes(collection.title));
 for (const game of collection.games) assert(collectionText.includes(game.title));
 assert(visibleText(await (await get(`${web}/collections`)).text()).includes(collection.title));
-await get(`${web}/api/health`);
-await get(`${web}/api/editor/session`, 401);
+assert.notEqual(new URL(web).origin, new URL(editor).origin, "Public website and editor must have separate origins");
+const catalogueHtml = await (await get(`${web}/games`)).text();
+assert(catalogueHtml.includes(`href="${editor}/admin"`), "Catalogue must link to the editor app");
+const adminHtml = await (await get(`${editor}/admin/games`)).text();
+assert(visibleText(adminHtml).includes("Вход в управление"));
+assert(adminHtml.includes(`href="${web}/games"`), "Editor must link back to the public site");
+assert(!adminHtml.includes(process.env.EDITOR_TOKEN || "__unused_token__"), "Editor key leaked into HTML");
+await get(`${editor}/api/health`);
+await get(`${editor}/api/editor/session`, 401);
+await get(`${editor}/images/games/hades.webp`);
 await get(`${api}/api/games/not-a-uuid`, 400);
 await get(`${api}/api/games/00000000-0000-4000-8000-000000000000`, 404);
 await get(`${web}/games/00000000-0000-4000-8000-000000000000`, 404);
 if (process.env.EDITOR_TOKEN) {
-  await get(`${web}/api/editor/session`, 204, {headers: {Authorization: `Bearer ${process.env.EDITOR_TOKEN}`}});
+  await get(`${editor}/api/editor/session`, 204, {headers: {Authorization: `Bearer ${process.env.EDITOR_TOKEN}`}});
 }
-console.log("HTTP smoke passed: visible SSR, catalogue filters, collections, errors and production API proxy");
+console.log("HTTP smoke passed: visible SSR, catalogue, separate editor, navigation, covers and API proxy");
