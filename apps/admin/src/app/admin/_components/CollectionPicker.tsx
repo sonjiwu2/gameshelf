@@ -102,14 +102,14 @@ export function CollectionPicker({ games, gameIds, title, description, error, on
                     aria-label={`Убрать ${game.title} из подборки`}
                     onClick={() => toggleGame(game.id)}
                   >
-                    ×
+                    Убрать
                   </button>
                 </li>
               ))}
             </ol>
           ) : (
             <p className="admin-hint">
-              Выберите хотя бы одну игру слева.
+              Подборка пока пустая. Добавьте игры из списка или сохраните её без игр.
             </p>
           )}
         </div>
