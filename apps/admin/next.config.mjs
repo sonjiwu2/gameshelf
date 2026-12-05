@@ -8,11 +8,13 @@ const publicSite = (process.env.PUBLIC_SITE_URL ?? local.PUBLIC_SITE_URL ?? "htt
 
 /** @type {import('next').NextConfig} */
 export default {
+  experimental: { cpus: 1 },
   transpilePackages: ["@gameshelf/contracts", "@gameshelf/ui"],
   env: { PUBLIC_SITE_URL: publicSite },
   async rewrites() {
     return [
       { source: "/api/:path*", destination: `${api}/api/:path*` },
+      { source: "/uploads/:file", destination: `${api}/uploads/:file` },
       { source: "/images/games/:file", destination: `${publicSite}/images/games/:file` },
     ];
   },
